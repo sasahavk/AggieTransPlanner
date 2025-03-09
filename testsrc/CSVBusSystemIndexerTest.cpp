@@ -29,12 +29,14 @@ TEST(CSVBusSystemIndexer, StopTest){
 
     EXPECT_EQ(BusSystemIndexer.StopCount(),2);
     EXPECT_EQ(BusSystemIndexer.RouteCount(),0);
+
     auto Stop1Index = BusSystemIndexer.SortedStopByIndex(0);
     auto Stop1Node = BusSystemIndexer.StopByNodeID(101);
     EXPECT_EQ(Stop1Index,Stop1Node);
     ASSERT_TRUE(bool(Stop1Index));
     EXPECT_EQ(Stop1Index->ID(),1);
     EXPECT_EQ(Stop1Index->NodeID(),101);
+
     auto Stop2Index = BusSystemIndexer.SortedStopByIndex(1);
     auto Stop2Node = BusSystemIndexer.StopByNodeID(102);
     EXPECT_EQ(Stop2Index,Stop2Node);
@@ -68,6 +70,7 @@ TEST(CSVBusSystemIndexer, RouteTest){
     EXPECT_EQ(Route1Index->GetStopID(0),2);
     EXPECT_EQ(Route1Index->GetStopID(1),1);
     EXPECT_EQ(Route1Index->GetStopID(2),2);
+    
     auto Route2Index = BusSystemIndexer.SortedRouteByIndex(1);
     ASSERT_TRUE(bool(Route2Index));
     EXPECT_EQ(Route2Index->Name(),"B");

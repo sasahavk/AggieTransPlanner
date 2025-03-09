@@ -7,8 +7,10 @@ struct CDSVWriter::SImplementation{
 	std::shared_ptr< CDataSink > sink;
 	char delimiter;
 	bool quoteall;
+	bool HasRow;
 	SImplementation(std::shared_ptr< CDataSink > snk, char del, bool qall){
 		sink = snk;
+		HasRow = false;
 		if (del == '"'){
 			del = ',';
 		}
@@ -17,6 +19,12 @@ struct CDSVWriter::SImplementation{
 	};
 
 	bool WriteRow(const std::vector<std::string> &row){
+		if (HasRow){
+			sink->Put('\n');
+		}else{
+			HasRow = true;
+		}
+		
 		bool shouldQuote;
 		for (size_t i = 0; i < row.size(); i++){
 			std::string current = row.at(i);

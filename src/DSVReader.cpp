@@ -22,6 +22,7 @@ struct CDSVReader::SImplementation{
 			return false;
 		}
 
+
 		std::string current;
 		char c;
 		bool inQuotes = false;
