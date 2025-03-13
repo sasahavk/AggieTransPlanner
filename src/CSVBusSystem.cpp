@@ -20,6 +20,7 @@ struct CCSVBusSystem::SImplementation{
 	SImplementation(std::shared_ptr< CDSVReader > stopsrc, std::shared_ptr< CDSVReader > routesrc):StopSrc(stopsrc), RouteSrc(routesrc){
 		bool skipFirstStop = true;
 		bool skipFirstRoute = true;
+		
 		while (!StopSrc->End()){
 			std::vector<std::string> row;
 			if (!StopSrc->ReadRow(row)){
@@ -36,7 +37,6 @@ struct CCSVBusSystem::SImplementation{
 			StopsMap[stop->stopID] = stop;
 		}
 
-		// std::cout << "READING ROUTE SOURCE" << std::endl;
 		while(!RouteSrc->End()){
 			std::vector<std::string> row;
 			if (!RouteSrc->ReadRow(row)){

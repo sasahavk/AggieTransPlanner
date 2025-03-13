@@ -1,10 +1,12 @@
 #include "PathRouter.h"
 #include "DijkstraPathRouter.h"
+#include "StreetMap.h"
 #include <memory>
 #include <map>
 #include <queue>
 #include <algorithm>
 #include <iostream>
+#include <any>
 
 const double MAX_DOUBLE = std::numeric_limits<double>::max();
 const double NO_PRED = -1;
@@ -22,7 +24,7 @@ struct CDijkstraPathRouter::SImplementation{
 			
 		public:
 			std::vector<Edge> Edges;
-			Vertex(std::any tag, CPathRouter::TVertexID id):Tag(tag), Id(id){};
+			Vertex(std::any tag, CPathRouter::TVertexID id): Tag(tag), Id(id){};
 	
 			void addEdge(CPathRouter::TVertexID dest, double weight){
 				Edges.push_back(Edge{Id, dest, weight});
@@ -46,8 +48,6 @@ struct CDijkstraPathRouter::SImplementation{
 		return v->ID();
 	}
 };
-
-
 
 
 // Constructor for the Dijkstra Path Router
@@ -87,6 +87,7 @@ bool CDijkstraPathRouter::AddEdge(TVertexID src, TVertexID dest, double weight, 
 	if (invalidSrc || invalidDest || weight < 0 ){
 		return false;
 	}
+
 	auto srcV = DImplementation->Vertices.at(src);
 	srcV->addEdge(dest, weight);
 	if (bidir){
@@ -98,7 +99,7 @@ bool CDijkstraPathRouter::AddEdge(TVertexID src, TVertexID dest, double weight, 
 
 // Allows the path router to do any desired precomputation up to the deadline
 bool CDijkstraPathRouter::Precompute(std::chrono::steady_clock::time_point deadline) noexcept{;
-	return {};
+	return true;
 };
 
 // Returns the path distance of the path from src to dest, and fills out path
@@ -115,6 +116,7 @@ double CDijkstraPathRouter::FindShortestPath(TVertexID src, TVertexID dest, std:
 
 	dist[src] = 0;
 	while(!pq.empty()){
+
 		auto current = pq.top();
 		pq.pop();
 		// Dest found
