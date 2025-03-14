@@ -39,4 +39,3 @@ TEST(DijkstraPathRouteter, SimpleTest){
 	EXPECT_EQ(cdpr.FindShortestPath(3,5,pathTwo), expectedDistanceTwo);
 	EXPECT_EQ(pathTwo, expectedPathTwo);
 }
-

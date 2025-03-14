@@ -105,16 +105,23 @@ bool CDijkstraPathRouter::Precompute(std::chrono::steady_clock::time_point deadl
 // Returns the path distance of the path from src to dest, and fills out path
 // with vertices. If no path exists NoPathExists is returned
 double CDijkstraPathRouter::FindShortestPath(TVertexID src, TVertexID dest, std::vector<TVertexID> &path) noexcept{
+	if (DImplementation->Vertices.find(src) == DImplementation->Vertices.end()){
+		return CPathRouter::NoPathExists;
+	}
+	if (DImplementation->Vertices.find(dest) == DImplementation->Vertices.end()){
+		return CPathRouter::NoPathExists;
+	}
+
 	auto cmp = [](const std::pair<TVertexID, double> &a, const std::pair<TVertexID, double> &b){
 		return a.second > b.second;
 	};
 
 	std::priority_queue<std::pair<TVertexID, double>, std::vector<std::pair<TVertexID, double>>, decltype(cmp)> pq(cmp);
 	pq.push({src, 0});
-	std::vector<double> dist(VertexCount(), -1);
-	std::vector<double> pred(VertexCount(), -1);
+	std::vector<double> dist(VertexCount(), -1.0);
+	std::vector<double> pred(VertexCount(), -1.0);
 
-	dist[src] = 0;
+	dist[src] = 0.0;
 	while(!pq.empty()){
 
 		auto current = pq.top();
@@ -129,7 +136,7 @@ double CDijkstraPathRouter::FindShortestPath(TVertexID src, TVertexID dest, std:
 
 		// Add all edges which create new shortest paths
 		for(auto e: DImplementation->Vertices.at(current.first)->Edges){
-			if (dist[e.dest] == -1 ){
+			if (dist[e.dest] == -1.0 ){
 				dist[e.dest] = dist[current.first] + e.weight;
 				pred[e.dest] = current.first;
 				pq.push({e.dest, dist[e.dest]});
@@ -143,9 +150,11 @@ double CDijkstraPathRouter::FindShortestPath(TVertexID src, TVertexID dest, std:
 	}
 
 	// Path not found
-	if (dist[dest] == -1){
+	if (dist[dest] == -1.0){
+		path = {};
 		return CPathRouter::NoPathExists;
 	}
+
 	// Get path by collecting predecessors until none left
 	auto current = dest;
 	path.push_back(current);
@@ -158,3 +167,5 @@ double CDijkstraPathRouter::FindShortestPath(TVertexID src, TVertexID dest, std:
 
 	return dist[dest];
 };
+// Test Failed: b'Fas[37 chars]ted: 0\nFastest Bus Path is as expected: 1\nFa[78 chars]d: 1' 
+//           != b'Fas[37 chars]ted: 1\nFastest Bus Path is as expected: 1\nFa[78 chars]d: 1

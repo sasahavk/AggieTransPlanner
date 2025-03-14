@@ -119,71 +119,72 @@ TEST(CSVOSMTransporationPlanner, ShortestPathTest){
     EXPECT_EQ(ShortestPath,ExpectedShortestPath);
 }
 
-// TEST(CSVOSMTransporationPlanner, FastestPathTest){
-//     auto InStreamOSM = std::make_shared<CStringDataSource>( "<?xml version='1.0' encoding='UTF-8'?>"
-//                                                             "<osm version=\"0.6\" generator=\"osmconvert 0.8.5\">"
-//                                                             "<node id=\"1\" lat=\"38.5\" lon=\"-121.7\"/>"
-//                                                             "<node id=\"2\" lat=\"38.6\" lon=\"-121.7\"/>"
-//                                                             "<node id=\"3\" lat=\"38.6\" lon=\"-121.8\"/>"
-//                                                             "<node id=\"4\" lat=\"38.5\" lon=\"-121.8\"/>"
-//                                                             "<way id=\"10\">"
-//                                                             "<nd ref=\"1\"/>"
-//                                                             "<nd ref=\"2\"/>"
-//                                                             "<nd ref=\"3\"/>"
-//                                                             "<nd ref=\"4\"/>"
-//                                                             "<tag k=\"maxspeed\" v=\"20 mph\"/>"
-//                                                             "</way>"
-//                                                             "<way id=\"11\">"
-//                                                             "<nd ref=\"4\"/>"
-//                                                             "<nd ref=\"1\"/>"
-//                                                             "</way>"
-//                                                             "</osm>");
-//     // 6.9090909 mil 1 <-> 2
-//     // 5.4 mile  2 <-> 3
-//     // 6.9090909 mil 3 <-> 4
-//     // 5.407386 mi 4 <-> 1
-//     auto InStreamStops = std::make_shared<CStringDataSource>("stop_id,node_id\n"
-//                                                             "101,1\n"
-//                                                             "102,2\n"
-//                                                             "103,3\n"
-//                                                             "104,4"
-//                                                             );
-//     auto InStreamRoutes = std::make_shared<CStringDataSource>("route,stop_id\n"
-//                                                              "A,101\n"
-//                                                              "A,102\n"
-//                                                              "A,103\n"
-//                                                              "A,104\n"
-//                                                              "A,101\n"
-//                                                              "B,104\n"
-//                                                              "B,103\n"
-//                                                              "B,102\n"
-//                                                              "B,103\n"
-//                                                              "B,104");
-//     auto XMLReader = std::make_shared<CXMLReader>(InStreamOSM);
-//     auto CSVReaderStops = std::make_shared<CDSVReader>(InStreamStops,',');
-//     auto CSVReaderRoutes = std::make_shared<CDSVReader>(InStreamRoutes,',');
-//     auto StreetMap = std::make_shared<COpenStreetMap>(XMLReader);
-//     auto BusSystem = std::make_shared<CCSVBusSystem>(CSVReaderStops, CSVReaderRoutes);
-//     auto Config = std::make_shared<STransportationPlannerConfig>(StreetMap,BusSystem);
+TEST(CSVOSMTransporationPlanner, FastestPathTest){
+    auto InStreamOSM = std::make_shared<CStringDataSource>( "<?xml version='1.0' encoding='UTF-8'?>"
+                                                            "<osm version=\"0.6\" generator=\"osmconvert 0.8.5\">"
+                                                            "<node id=\"1\" lat=\"38.5\" lon=\"-121.7\"/>"
+                                                            "<node id=\"2\" lat=\"38.6\" lon=\"-121.7\"/>"
+                                                            "<node id=\"3\" lat=\"38.6\" lon=\"-121.8\"/>"
+                                                            "<node id=\"4\" lat=\"38.5\" lon=\"-121.8\"/>"
+                                                            "<way id=\"10\">"
+                                                            "<nd ref=\"1\"/>"
+                                                            "<nd ref=\"2\"/>"
+                                                            "<nd ref=\"3\"/>"
+                                                            "<nd ref=\"4\"/>"
+                                                            "<tag k=\"maxspeed\" v=\"20 mph\"/>"
+                                                            "</way>"
+                                                            "<way id=\"11\">"
+                                                            "<nd ref=\"4\"/>"
+                                                            "<nd ref=\"1\"/>"
+                                                            "</way>"
+                                                            "</osm>");
+    // 6.9090909 mil 1 <-> 2
+    // 5.4 mile  2 <-> 3
+    // 6.9090909 mil 3 <-> 4
+    // 5.407386 mi 4 <-> 1
+    auto InStreamStops = std::make_shared<CStringDataSource>("stop_id,node_id\n"
+                                                            "101,1\n"
+                                                            "102,2\n"
+                                                            "103,3\n"
+                                                            "104,4"
+                                                            );
+    auto InStreamRoutes = std::make_shared<CStringDataSource>("route,stop_id\n"
+                                                             "A,101\n"
+                                                             "A,102\n"
+                                                             "A,103\n"
+                                                             "A,104\n"
+                                                             "A,101\n"
+                                                             "B,104\n"
+                                                             "B,103\n"
+                                                             "B,102\n"
+                                                             "B,103\n"
+                                                             "B,104");
+    auto XMLReader = std::make_shared<CXMLReader>(InStreamOSM);
+    auto CSVReaderStops = std::make_shared<CDSVReader>(InStreamStops,',');
+    auto CSVReaderRoutes = std::make_shared<CDSVReader>(InStreamRoutes,',');
+    auto StreetMap = std::make_shared<COpenStreetMap>(XMLReader);
+    auto BusSystem = std::make_shared<CCSVBusSystem>(CSVReaderStops, CSVReaderRoutes);
+    auto Config = std::make_shared<STransportationPlannerConfig>(StreetMap,BusSystem);
 
-//     CDijkstraTransportationPlanner Planner(Config);
-//     std::vector< CTransportationPlanner::TTripStep > BusFastestPath, ExpectedBusFastestPath = {{CTransportationPlanner::ETransportationMode::Walk,1},
-//                                                                                         {CTransportationPlanner::ETransportationMode::Bus,2},
-//                                                                                         {CTransportationPlanner::ETransportationMode::Bus,3}};
-//     double ExpectedBusDistance = SGeographicUtils::HaversineDistanceInMiles(std::make_pair(38.5,-121.7),std::make_pair(38.6,-121.7)) + 
-//                                 SGeographicUtils::HaversineDistanceInMiles(std::make_pair(38.6,-121.7),std::make_pair(38.6,-121.8));
-//     double ExpectedBusTime = ExpectedBusDistance / 20.0 + (60.0 / 3600.0);
-//     EXPECT_EQ(Planner.FindFastestPath(1,3,BusFastestPath),ExpectedBusTime);
-//     EXPECT_EQ(BusFastestPath,ExpectedBusFastestPath);
+    CDijkstraTransportationPlanner Planner(Config);
+    std::vector< CTransportationPlanner::TTripStep > BusFastestPath, ExpectedBusFastestPath = {{CTransportationPlanner::ETransportationMode::Walk,1},
+                                                                                        {CTransportationPlanner::ETransportationMode::Bus,2},
+                                                                                        {CTransportationPlanner::ETransportationMode::Bus,3}};
+    double ExpectedBusDistance = SGeographicUtils::HaversineDistanceInMiles(std::make_pair(38.5,-121.7),std::make_pair(38.6,-121.7)) + 
+                                SGeographicUtils::HaversineDistanceInMiles(std::make_pair(38.6,-121.7),std::make_pair(38.6,-121.8));
+    double ExpectedBusTime = ExpectedBusDistance / 20.0 + (60.0 / 3600.0);
 
-//     std::vector< CTransportationPlanner::TTripStep > BikeFastestPath, ExpectedBikeFastestPath = {{CTransportationPlanner::ETransportationMode::Bike,1},
-//                                                                                         {CTransportationPlanner::ETransportationMode::Bike,4}};
-//     double ExpectedBikeDistance = SGeographicUtils::HaversineDistanceInMiles(std::make_pair(38.5,-121.7),std::make_pair(38.5,-121.8));
-//     double ExpectedBikeTime = ExpectedBikeDistance / 8.0;
-//     EXPECT_EQ(Planner.FindFastestPath(1,4,BikeFastestPath),ExpectedBikeTime);
-//     EXPECT_EQ(BikeFastestPath,ExpectedBikeFastestPath);
+    EXPECT_EQ(Planner.FindFastestPath(1,3,BusFastestPath),ExpectedBusTime);
+    EXPECT_EQ(BusFastestPath,ExpectedBusFastestPath);
 
-// }
+    std::vector< CTransportationPlanner::TTripStep > BikeFastestPath, ExpectedBikeFastestPath = {{CTransportationPlanner::ETransportationMode::Bike,1},
+                                                                                        {CTransportationPlanner::ETransportationMode::Bike,4}};
+    double ExpectedBikeDistance = SGeographicUtils::HaversineDistanceInMiles(std::make_pair(38.5,-121.7),std::make_pair(38.5,-121.8));
+    double ExpectedBikeTime = ExpectedBikeDistance / 8.0;
+    EXPECT_EQ(Planner.FindFastestPath(1,4,BikeFastestPath),ExpectedBikeTime);
+    EXPECT_EQ(BikeFastestPath,ExpectedBikeFastestPath);
+
+}
 
 // TEST(CSVOSMTransporationPlanner, PathDescription){
 //     auto InStreamOSM = std::make_shared<CStringDataSource>( "<?xml version='1.0' encoding='UTF-8'?>"
