@@ -165,46 +165,46 @@ TEST(TransporationPlannerCommandLine, FastestTest){
     EXPECT_TRUE(ErrorSink->String().empty());
 }
 
-// TEST(TransporationPlannerCommandLine, PrintTest){
-//     auto InputSource = std::make_shared<CStringDataSource>( "fastest 123 456\n"
-//                                                             "print\n"
-//                                                             "exit\n");
-//     auto OutputSink = std::make_shared<CStringDataSink>();
-//     auto ErrorSink = std::make_shared<CStringDataSink>();
-//     auto MockPlanner = std::make_shared<CMockTransportationPlanner>();
-//     auto MockNode = std::make_shared<SMockNode>();
-//     auto MockFactory = std::make_shared<CMockFactory>();
-//     std::vector<CTransportationPlanner::TTripStep> ExpectedSteps = {{CTransportationPlanner::ETransportationMode::Bike,10},
-//                                                                     {CTransportationPlanner::ETransportationMode::Bike,9},
-//                                                                     {CTransportationPlanner::ETransportationMode::Bike,8},
-//                                                                     {CTransportationPlanner::ETransportationMode::Bike,7},
-//                                                                     {CTransportationPlanner::ETransportationMode::Bike,6}};
-//     std::vector< std::string > ExpectedDescription = {"Start at 38d 23' 60\" N, 121d 43' 12\" W",
-//                                                         "Bike N toward Main St. for 6.9 mi",
-//                                                         "Bike W along Main St. for 4.3 mi",
-//                                                         "Bike N along B St. for 3.5 mi",
-//                                                         "End at 38d 32' 60\" N, 121d 47' 60\" W"};
+// // TEST(TransporationPlannerCommandLine, PrintTest){
+// //     auto InputSource = std::make_shared<CStringDataSource>( "fastest 123 456\n"
+// //                                                             "print\n"
+// //                                                             "exit\n");
+// //     auto OutputSink = std::make_shared<CStringDataSink>();
+// //     auto ErrorSink = std::make_shared<CStringDataSink>();
+// //     auto MockPlanner = std::make_shared<CMockTransportationPlanner>();
+// //     auto MockNode = std::make_shared<SMockNode>();
+// //     auto MockFactory = std::make_shared<CMockFactory>();
+// //     std::vector<CTransportationPlanner::TTripStep> ExpectedSteps = {{CTransportationPlanner::ETransportationMode::Bike,10},
+// //                                                                     {CTransportationPlanner::ETransportationMode::Bike,9},
+// //                                                                     {CTransportationPlanner::ETransportationMode::Bike,8},
+// //                                                                     {CTransportationPlanner::ETransportationMode::Bike,7},
+// //                                                                     {CTransportationPlanner::ETransportationMode::Bike,6}};
+// //     std::vector< std::string > ExpectedDescription = {"Start at 38d 23' 60\" N, 121d 43' 12\" W",
+// //                                                         "Bike N toward Main St. for 6.9 mi",
+// //                                                         "Bike W along Main St. for 4.3 mi",
+// //                                                         "Bike N along B St. for 3.5 mi",
+// //                                                         "End at 38d 32' 60\" N, 121d 47' 60\" W"};
 
-//     EXPECT_CALL(*MockPlanner, FindFastestPath(123, 456, ::testing::_))
-//         .WillRepeatedly(::testing::DoAll(::testing::SetArgReferee<2>(ExpectedSteps),::testing::Return(0.65)));
+// //     EXPECT_CALL(*MockPlanner, FindFastestPath(123, 456, ::testing::_))
+// //         .WillRepeatedly(::testing::DoAll(::testing::SetArgReferee<2>(ExpectedSteps),::testing::Return(0.65)));
 
-//     EXPECT_CALL(*MockPlanner, GetPathDescription(::testing::_, ::testing::_))
-//         .WillRepeatedly(::testing::DoAll(::testing::SetArgReferee<1>(ExpectedDescription),::testing::Return(true)));
+// //     EXPECT_CALL(*MockPlanner, GetPathDescription(::testing::_, ::testing::_))
+// //         .WillRepeatedly(::testing::DoAll(::testing::SetArgReferee<1>(ExpectedDescription),::testing::Return(true)));
         
-//     CTransportationPlannerCommandLine CommandLine(InputSource,OutputSink,ErrorSink,MockFactory,MockPlanner);
+// //     CTransportationPlannerCommandLine CommandLine(InputSource,OutputSink,ErrorSink,MockFactory,MockPlanner);
 
-//     EXPECT_TRUE(CommandLine.ProcessCommands());
-//     EXPECT_EQ(OutputSink->String(),"> "
-//                                     "Fastest path takes 39 min.\n"
-//                                     "> "
-//                                     "Start at 38d 23' 60\" N, 121d 43' 12\" W\n"
-//                                     "Bike N toward Main St. for 6.9 mi\n"
-//                                     "Bike W along Main St. for 4.3 mi\n"
-//                                     "Bike N along B St. for 3.5 mi\n"
-//                                     "End at 38d 32' 60\" N, 121d 47' 60\" W\n"
-//                                     "> ");
-//     EXPECT_TRUE(ErrorSink->String().empty());
-// }
+// //     EXPECT_TRUE(CommandLine.ProcessCommands());
+// //     EXPECT_EQ(OutputSink->String(),"> "
+// //                                     "Fastest path takes 39 min.\n"
+// //                                     "> "
+// //                                     "Start at 38d 23' 60\" N, 121d 43' 12\" W\n"
+// //                                     "Bike N toward Main St. for 6.9 mi\n"
+// //                                     "Bike W along Main St. for 4.3 mi\n"
+// //                                     "Bike N along B St. for 3.5 mi\n"
+// //                                     "End at 38d 32' 60\" N, 121d 47' 60\" W\n"
+// //                                     "> ");
+// //     EXPECT_TRUE(ErrorSink->String().empty());
+// // }
 
 TEST(TransporationPlannerCommandLine, SaveTest){
     auto InputSource = std::make_shared<CStringDataSource>( "fastest 123 456\n"

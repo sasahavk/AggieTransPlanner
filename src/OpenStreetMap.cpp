@@ -10,7 +10,7 @@
 #include <iostream>
 
 void logWarning(std::string msg){
-	std::cerr << "WARNING: " <<msg << std::endl;
+	// std::cerr << "WARNING: " <<msg << std::endl;
 }
 
 struct COpenStreetMap::SImplementation{
@@ -33,7 +33,6 @@ struct COpenStreetMap::SImplementation{
 		std::shared_ptr<SNode> currentNode;
 		std::shared_ptr<SWay> currentWay;
 
-		// std::cout << "BEFORE LOOP" <<std::endl;
 		while (!Source->End()){
 			// std::cout << "  LOOP" <<std::endl;
 			SXMLEntity entity;
@@ -127,10 +126,8 @@ struct COpenStreetMap::SImplementation{
 
 				}
 			}else{
-				// std::cout << " NOTHING PENDING" << std::endl;
 				if (entity.DNameData == "node"){
 					if (entity.DType == SXMLEntity::EType::StartElement){
-						// std::cout << "  START ELEMENT" << std::endl;
 						std::string id =  entity.AttributeValue("id");
 						std::string lat = entity.AttributeValue("lat");
 						std::string lon = entity.AttributeValue("lon");
@@ -138,15 +135,15 @@ struct COpenStreetMap::SImplementation{
 						if (id == "" || lat == "" || lon == ""){
 							logWarning("Invalid id: "+id+" lat: "+lat+" lon: "+lon);
 						}else{
+							// std::cout << "  ID: " << id <<std::endl;
 							NodeEndPending = true;
 							currentNode = std::make_shared<SNode>();
 
-							currentNode->id = std::stoi(id);
+							currentNode->id = std::stoul(id);
 							currentNode->loc = {std::stod(lat), std::stod(lon)};
 						}
 
 					}else if(entity.DType == SXMLEntity::EType::CompleteElement){
-						// std::cout << "  COMPLETE ELEMENT" << std::endl;
 						std::string id =  entity.AttributeValue("id");
 						std::string lat = entity.AttributeValue("lat");
 						std::string lon = entity.AttributeValue("lon");
@@ -155,7 +152,7 @@ struct COpenStreetMap::SImplementation{
 							logWarning("Invalid id: "+id+" lat: "+lat+" lon: "+lon);
 						}else{
 							currentNode = std::make_shared<SNode>();
-							currentNode->id = std::stoi(id);
+							currentNode->id = std::stoul(id);
 							currentNode->loc = {std::stod(lat), std::stod(lon)};
 							Nodes.push_back(currentNode);
 							NodesMap[currentNode->id] = currentNode;
@@ -173,7 +170,8 @@ struct COpenStreetMap::SImplementation{
 						if (id == ""){
 							logWarning("Invalid id: "+id);
 						}else{
-							currentWay->id = std::stoi(id);
+							// std::cout << "  ID: " << id <<std::endl;
+							currentWay->id = std::stoul(id);
 						}		
 					}else{
 						logWarning("Invalid elment type for 'way'");

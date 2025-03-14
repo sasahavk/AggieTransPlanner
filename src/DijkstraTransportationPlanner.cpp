@@ -17,7 +17,7 @@
 
 
 struct CDijkstraTransportationPlanner::SImplementation{
-	enum class EdgeType {WALK, WALK_BIKE, WALK_BUS, WALK_BIKE_BUS, WALK_ONLY};
+	enum class EdgeType {WALK, WALK_BIKE, WALK_BUS, WALK_BIKE_BUS, WALK_ONLY, BUS};
 	std::shared_ptr<CTransportationPlanner::SConfiguration> Cfg;
 	std::shared_ptr<CDijkstraPathRouter> PRout;
 
@@ -40,12 +40,13 @@ struct CDijkstraTransportationPlanner::SImplementation{
 		NodeMap = {};
 		
 
+		// TODO: Could/should use BUS INDEXER
 		// Add nodes
 		for (size_t i = 0; i < Cfg->StreetMap()->NodeCount(); i++){
 			auto nodeID = Cfg->StreetMap()->NodeByIndex(i)->ID();
 			Nodes.push_back(nodeID);
 		}
-
+		
 		std::sort(Nodes.begin(), Nodes.end());
 
 		// Add vertex for each node
@@ -59,8 +60,8 @@ struct CDijkstraTransportationPlanner::SImplementation{
 	
 		bool noBicycle = false;
 		bool isBidir = false;
-	
 		// Add edges
+
 		for (size_t i = 0; i < Cfg->StreetMap()->WayCount(); i++){
 			auto way = Cfg->StreetMap()->WayByIndex(i);
 			auto speedLimit = Cfg->DefaultSpeedLimit();
@@ -86,7 +87,7 @@ struct CDijkstraTransportationPlanner::SImplementation{
 				auto destID = way->GetNodeID(j);
 				auto destNode = Cfg->StreetMap()->NodeByID(destID);
 				auto destLoc = destNode->Location();
-
+				
 				auto weight = SGeographicUtils::HaversineDistanceInMiles(srcLoc, destLoc);
 
 				// Keep track of one way edges for BusIndexer
@@ -136,6 +137,7 @@ struct CDijkstraTransportationPlanner::SImplementation{
 							Edges[srcID][destID] = {EdgeType::WALK_BIKE, weight, speedLimit};
 						}
 					}
+
 					// Add both directions for walk
 					if (Edges.find(destID) != Edges.end()){
 						Edges[destID][srcID] = {EdgeType::WALK_ONLY, weight, speedLimit};
@@ -153,14 +155,14 @@ struct CDijkstraTransportationPlanner::SImplementation{
 				srcLoc = destLoc;
 			}
 		}
-
 		BusIndexer = std::make_shared<CBusSystemIndexer>(Cfg->BusSystem());
-	
 		bool isTwoWay = true;
+
 		for (size_t i = 0; i < BusIndexer->RouteCount(); i++){
 			auto route = BusIndexer->SortedRouteByIndex(i);
-
+			
 			auto srcStop = Cfg->BusSystem()->StopByID(route->GetStopID(0));
+
 			auto srcNode = Cfg->StreetMap()->NodeByID(srcStop->NodeID());
 			auto srcID = srcStop->NodeID();
 			auto srcLoc = srcNode->Location();
@@ -174,25 +176,18 @@ struct CDijkstraTransportationPlanner::SImplementation{
 				auto destLoc = destNode->Location();
 			
 				auto weight = SGeographicUtils::HaversineDistanceInMiles(srcLoc, destLoc);
-				
-
 				auto src = Edges.at(srcID);
-				auto dest = src.at(destID);
-				if (std::get<0>(dest)== EdgeType::WALK){
-					std::get<0>(Edges.at(srcID).at(destID)) = EdgeType::WALK_BUS;
-				}else if (std::get<0>(dest) == EdgeType::WALK_BIKE){
-					std::get<0>(Edges.at(srcID).at(destID)) = EdgeType::WALK_BIKE_BUS;
-				}
 
-				// if (Edges.find(destID) != Edges.end()){			
-				// 	src = Edges.at(destID);
-				// 	dest = src.at(srcID);
-				// 	if (std::get<0>(dest) == EdgeType::WALK){
-				// 		std::get<0>(Edges.at(destID).at(srcID)) = EdgeType::WALK_BUS;
-				// 	}else if (std::get<0>(dest) == EdgeType::WALK_BIKE){
-				// 		std::get<0>(Edges.at(destID).at(srcID)) = EdgeType::WALK_BIKE_BUS;
-				// 	}
-				// }
+				if (src.find(destID) != src.end()){
+					auto dest = src.at(destID);
+					if (std::get<0>(dest)== EdgeType::WALK || std::get<0>(dest)== EdgeType::WALK_ONLY){
+						std::get<0>(Edges.at(srcID).at(destID)) = EdgeType::WALK_BUS;
+					}else if (std::get<0>(dest) == EdgeType::WALK_BIKE){
+						std::get<0>(Edges.at(srcID).at(destID)) = EdgeType::WALK_BIKE_BUS;
+					}
+				}else{
+					Edges[srcID][destID] = {EdgeType::BUS, weight, Cfg->DefaultSpeedLimit()};
+				}
 
 				srcID = destID;
 				srcLoc = destLoc;
@@ -217,11 +212,11 @@ struct CDijkstraTransportationPlanner::SImplementation{
 				}else if(std::get<0>(edgeInfo) == EdgeType::WALK_BIKE_BUS){
 					BikePRout->AddEdge(NodeMap.at(srcID), NodeMap.at(destID), std::get<1>(edgeInfo)/Cfg->BikeSpeed(), false);
 					BusPRout->AddEdge(NodeMap.at(srcID), NodeMap.at(destID), std::get<1>(edgeInfo)/Cfg->DefaultSpeedLimit(), false);
+				}else if(std::get<0>(edgeInfo) == EdgeType::BUS){
+					BusPRout->AddEdge(NodeMap.at(srcID), NodeMap.at(destID), std::get<1>(edgeInfo)/Cfg->DefaultSpeedLimit(), false);
 				}
 			}
-
 		}
-
 
 		// for (auto [k,v]:Edges){
 		// 	std::cout << "SRC: " << k  << std::endl;
@@ -242,40 +237,40 @@ struct CDijkstraTransportationPlanner::SImplementation{
 		// }
 	}
 
-	struct SConfiguration : public CTransportationPlanner::SConfiguration{
-		private:
-			double walkSpeed;
-			double bikeSpeed;
-			double defaultSpeedLimit;
-			double busStopTime;
-			std::shared_ptr<CStreetMap> streetMap;
-			std::shared_ptr<CBusSystem> busSystem;
+	// struct SConfiguration : public CTransportationPlanner::SConfiguration{
+	// 	private:
+	// 		double walkSpeed;
+	// 		double bikeSpeed;
+	// 		double defaultSpeedLimit;
+	// 		double busStopTime;
+	// 		std::shared_ptr<CStreetMap> streetMap;
+	// 		std::shared_ptr<CBusSystem> busSystem;
 
-		public:
-			~SConfiguration(){};
-			std::shared_ptr<CStreetMap> StreetMap() const noexcept{
-				return streetMap;
-			};
-			std::shared_ptr<CBusSystem> BusSystem() const noexcept{
-				return busSystem;
-			};
-			double WalkSpeed() const noexcept{
-				return walkSpeed;
-			};
-			double BikeSpeed() const noexcept{
-				return bikeSpeed;
-			};
-			double DefaultSpeedLimit() const noexcept{
-				return defaultSpeedLimit;
-			};
-			double BusStopTime() const noexcept{
-				return busStopTime;
-			};
-			int PrecomputeTime() const noexcept{
-				// TODO: 
-				return 0;
-			};
-	};
+	// 	public:
+	// 		~SConfiguration(){};
+	// 		std::shared_ptr<CStreetMap> StreetMap() const noexcept{
+	// 			return streetMap;
+	// 		};
+	// 		std::shared_ptr<CBusSystem> BusSystem() const noexcept{
+	// 			return busSystem;
+	// 		};
+	// 		double WalkSpeed() const noexcept{
+	// 			return walkSpeed;
+	// 		};
+	// 		double BikeSpeed() const noexcept{
+	// 			return bikeSpeed;
+	// 		};
+	// 		double DefaultSpeedLimit() const noexcept{
+	// 			return defaultSpeedLimit;
+	// 		};
+	// 		double BusStopTime() const noexcept{
+	// 			return busStopTime;
+	// 		};
+	// 		int PrecomputeTime() const noexcept{
+	// 			// TODO: 
+	// 			return 0;
+	// 		};
+	// };
 };
 
 // CDijkstraTransportationPlanner member functions
@@ -392,7 +387,7 @@ double CDijkstraTransportationPlanner::FindFastestPath(TNodeID src, TNodeID dest
 		if (std::get<0>(edge) == SImplementation::EdgeType::WALK || std::get<0>(edge) == SImplementation::EdgeType::WALK_BIKE || std::get<0>(edge) == SImplementation::EdgeType::WALK_ONLY){
 			busPathTripStep.push_back({ETransportationMode::Walk, destNodeID});
 			adjustedBusTime += std::get<1>(edge)/DImplementation->Cfg->WalkSpeed();
-		}else if(std::get<0>(edge) == SImplementation::EdgeType::WALK_BUS || std::get<0>(edge) == SImplementation::EdgeType::WALK_BIKE_BUS){
+		}else if(std::get<0>(edge) == SImplementation::EdgeType::WALK_BUS || std::get<0>(edge) == SImplementation::EdgeType::WALK_BIKE_BUS || std::get<0>(edge) == SImplementation::EdgeType::BUS){
 			adjustedBusTime += std::get<1>(edge)/std::get<2>(edge);
 			adjustedBusTime += DImplementation->Cfg->BusStopTime()/3600;
 			busPathTripStep.push_back({ETransportationMode::Bus, destNodeID});

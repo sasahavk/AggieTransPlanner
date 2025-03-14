@@ -1,4 +1,5 @@
 #include "FileDataSource.h"
+#include <iostream>
 
 CFileDataSource::CFileDataSource(const std::string &filename){
     DFile.open(filename);

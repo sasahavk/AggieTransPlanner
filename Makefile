@@ -16,7 +16,7 @@ TEST_OBJECTS = $(patsubst $(TEST_SRC_DIR)/%.cpp, $(OBJ_DIR)/%.o, $(TEST_SRCS))
 GTEST_LIBS = -lgtest_main -lgtest -lgmock -lgmock_main -pthread# Google Test libraries
 
 # (cmd) CALLS create_dir WITH TEST_TARGET
-all: create_dirs $(BIN_DIR)/teststrutils $(BIN_DIR)/teststrdatasource $(BIN_DIR)/teststrdatasink $(BIN_DIR)/testdsv $(BIN_DIR)/testxml $(BIN_DIR)/testcsvbs $(BIN_DIR)/testosm $(BIN_DIR)/testcsvbsi $(BIN_DIR)/testdpr $(BIN_DIR)/testtp $(BIN_DIR)/testtpcl $(BIN_DIR)/transplanner
+all: create_dirs $(BIN_DIR)/teststrutils $(BIN_DIR)/teststrdatasource $(BIN_DIR)/teststrdatasink  $(BIN_DIR)/testfiledatass $(BIN_DIR)/testdsv $(BIN_DIR)/testxml $(BIN_DIR)/testcsvbs $(BIN_DIR)/testosm $(BIN_DIR)/testcsvbsi $(BIN_DIR)/testdpr $(BIN_DIR)/testtp $(BIN_DIR)/testtpcl $(BIN_DIR)/transplanner $(BIN_DIR)/testkml
 
 # (cmd) CREATE bin AND obj DIRECTORIES
 create_dirs:
@@ -82,13 +82,27 @@ $(OBJ_DIR)/GeographicUtils.o: $(SRC_DIR)/GeographicUtils.cpp $(INCLUDE_DIR)/Geog
 $(OBJ_DIR)/FileDataFactory.o: $(SRC_DIR)/FileDataFactory.cpp $(INCLUDE_DIR)/FileDataFactory.h $(INCLUDE_DIR)/DataFactory.h $(INCLUDE_DIR)/DataSink.h $(INCLUDE_DIR)/DataSource.h $(INCLUDE_DIR)/FileDataSink.h $(INCLUDE_DIR)/FileDataSource.h
 	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/FileDataFactory.cpp -o $@
 
+# FILE DATA SINK
+$(OBJ_DIR)/FileDataSink.o: $(SRC_DIR)/FileDataSink.cpp $(INCLUDE_DIR)/FileDataSink.h $(INCLUDE_DIR)/DataSink.h 
+	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/FileDataSink.cpp -o $@
+
+# FILE DATA SOURCE
+$(OBJ_DIR)/FileDataSource.o: $(SRC_DIR)/FileDataSource.cpp $(INCLUDE_DIR)/FileDataSource.h $(INCLUDE_DIR)/DataSource.h 
+	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/FileDataSource.cpp -o $@
+
 # COMPILE TRANSPORTATION PLANNER COMMAND LINE
 $(OBJ_DIR)/TransportationPlannerCommandLine.o: $(SRC_DIR)/TransportationPlannerCommandLine.cpp $(INCLUDE_DIR)/TransportationPlannerCommandLine.h $(INCLUDE_DIR)/GeographicUtils.h $(INCLUDE_DIR)/TransportationPlanner.h $(INCLUDE_DIR)/DataFactory.h $(INCLUDE_DIR)/StringUtils.h
 	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/TransportationPlannerCommandLine.cpp -o $@
 
+# KML
+$(OBJ_DIR)/KMLWriter.o: $(SRC_DIR)/KMLWriter.cpp $(INCLUDE_DIR)/KMLWriter.h $(INCLUDE_DIR)/DataSink.h $(INCLUDE_DIR)/StreetMap.h $(INCLUDE_DIR)/XMLWriter.h $(INCLUDE_DIR)/XMLReader.h $(INCLUDE_DIR)/XMLEntity.h $(INCLUDE_DIR)/StringUtils.h 
+	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/KMLWriter.cpp -o $@ -lexpat
+
 # TRANS PLANNER
-$(OBJ_DIR)/transplanner.o: $(SRC_DIR)/transplanner.cpp $(INCLUDE_DIR)/TransportationPlannerCommandLine.h $(INCLUDE_DIR)/FileDataSource.h $(INCLUDE_DIR)/FileDataSink.h $(INCLUDE_DIR)/XMLReader.h $(INCLUDE_DIR)/OpenStreetMap.h $(INCLUDE_DIR)/DSVReader.h $(INCLUDE_DIR)/CSVBusSystem.h $(INCLUDE_DIR)/TransportationPlanner.h $(INCLUDE_DIR)/DijkstraTransportationPlanner.h $(INCLUDE_DIR)/FileDataFactory.h $(INCLUDE_DIR)/TransportationPlannerConfig.h
+$(OBJ_DIR)/transplanner.o: $(SRC_DIR)/transplanner.cpp $(INCLUDE_DIR)/TransportationPlannerCommandLine.h $(INCLUDE_DIR)/FileDataSource.h $(INCLUDE_DIR)/FileDataSink.h $(INCLUDE_DIR)/XMLReader.h $(INCLUDE_DIR)/OpenStreetMap.h $(INCLUDE_DIR)/DSVReader.h $(INCLUDE_DIR)/CSVBusSystem.h $(INCLUDE_DIR)/TransportationPlanner.h $(INCLUDE_DIR)/DijkstraTransportationPlanner.h $(INCLUDE_DIR)/FileDataFactory.h $(INCLUDE_DIR)/TransportationPlannerConfig.h $(INCLUDE_DIR)/StringDataSink.h 
 	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/transplanner.cpp -o $@
+
+
 
 # LINK EXECUTABLES
 $(BIN_DIR)/teststrutils: $(OBJ_DIR)/StringUtils.o $(OBJ_DIR)/StringUtilsTest.o 
@@ -125,12 +139,21 @@ $(BIN_DIR)/testtpcl: $(OBJ_DIR)/TransportationPlannerCommandLine.o $(OBJ_DIR)/TP
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(GTEST_LIBS) -lexpat
 
 
-run: 
+$(BIN_DIR)/testfiledatass: $(OBJ_DIR)/FileDataFactory.o $(OBJ_DIR)/FileDataSink.o $(OBJ_DIR)/FileDataSource.o  $(OBJ_DIR)/FileDataSSTest.o
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(GTEST_LIBS) -lexpat
+
+$(BIN_DIR)/testkml: $(OBJ_DIR)/KMLWriter.o $(OBJ_DIR)/KMLTest.o $(OBJ_DIR)/XMLWriter.o $(OBJ_DIR)/XMLReader.o $(OBJ_DIR)/StringUtils.o $(OBJ_DIR)/StringDataSource.o $(OBJ_DIR)/StringDataSink.o
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(GTEST_LIBS) -lexpat
+
+$(BIN_DIR)/transplanner: $(OBJ_DIR)/transplanner.o $(OBJ_DIR)/FileDataSource.o $(OBJ_DIR)/FileDataSink.o $(OBJ_DIR)/XMLReader.o $(OBJ_DIR)/XMLWriter.o $(OBJ_DIR)/OpenStreetMap.o $(OBJ_DIR)/DSVReader.o $(OBJ_DIR)/CSVBusSystem.o $(OBJ_DIR)/DijkstraTransportationPlanner.o $(OBJ_DIR)/FileDataFactory.o $(OBJ_DIR)/TransportationPlannerCommandLine.o $(OBJ_DIR)/GeographicUtils.o $(OBJ_DIR)/DijkstraPathRouter.o $(OBJ_DIR)/BusSystemIndexer.o $(OBJ_DIR)/StringUtils.o $(OBJ_DIR)/StringDataSink.o $(OBJ_DIR)/StringDataSource.o
+	$(CXX) $(CXXFLAGS) $^ -o $@ -lexpat
+
 # cmd TEST (RUN)
-test: $(BIN_DIR)/teststrutils $(BIN_DIR)/teststrdatasource $(BIN_DIR)/teststrdatasink $(BIN_DIR)/testdsv $(BIN_DIR)/testxml $(BIN_DIR)/testcsvbs $(BIN_DIR)/testosm $(BIN_DIR)/testcsvbsi $(BIN_DIR)/testdpr $(BIN_DIR)/testtp $(BIN_DIR)/testtpcl
+test: $(BIN_DIR)/teststrutils $(BIN_DIR)/teststrdatasource $(BIN_DIR)/teststrdatasink $(BIN_DIR)/testfiledatass $(BIN_DIR)/testdsv $(BIN_DIR)/testxml $(BIN_DIR)/testcsvbs $(BIN_DIR)/testosm $(BIN_DIR)/testcsvbsi $(BIN_DIR)/testdpr $(BIN_DIR)/testtp $(BIN_DIR)/testtpcl $(BIN_DIR)/testkml
 	./$(BIN_DIR)/teststrutils
 	./$(BIN_DIR)/teststrdatasource
 	./$(BIN_DIR)/teststrdatasink
+	./$(BIN_DIR)/testfiledatass
 	./$(BIN_DIR)/testdsv
 	./$(BIN_DIR)/testxml
 	./$(BIN_DIR)/testcsvbs
@@ -139,6 +162,7 @@ test: $(BIN_DIR)/teststrutils $(BIN_DIR)/teststrdatasource $(BIN_DIR)/teststrdat
 	./$(BIN_DIR)/testdpr
 	./$(BIN_DIR)/testtp
 	./$(BIN_DIR)/testtpcl
+	./$(BIN_DIR)/testkml
 	
 # cmd CLEAN (recursively removes bin and obj directories)
 clean:

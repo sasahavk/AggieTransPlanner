@@ -20,7 +20,7 @@ struct CCSVBusSystem::SImplementation{
 	SImplementation(std::shared_ptr< CDSVReader > stopsrc, std::shared_ptr< CDSVReader > routesrc):StopSrc(stopsrc), RouteSrc(routesrc){
 		bool skipFirstStop = true;
 		bool skipFirstRoute = true;
-		
+		// std::cout << "START" << std::endl;
 		while (!StopSrc->End()){
 			std::vector<std::string> row;
 			if (!StopSrc->ReadRow(row)){
@@ -31,12 +31,13 @@ struct CCSVBusSystem::SImplementation{
 				continue;
 			}
 			auto stop = std::make_shared<CCSVBusSystem::SImplementation::SStop>();
-			stop->stopID = std::stoi(row.at(0)); 
-			stop->nodeID = std::stoi(row.at(1));
+			stop->stopID = std::stoul(row.at(0)); 
+			stop->nodeID = std::stoul(row.at(1));
 			Stops.push_back(stop);
 			StopsMap[stop->stopID] = stop;
 		}
 
+		// std::cout << "MIDDLE" << std::endl;
 		while(!RouteSrc->End()){
 			std::vector<std::string> row;
 			if (!RouteSrc->ReadRow(row)){
@@ -51,18 +52,17 @@ struct CCSVBusSystem::SImplementation{
 			if (RoutesMap.find(name) != RoutesMap.end()){
 				auto route = std::dynamic_pointer_cast<CCSVBusSystem::SImplementation::SRoute>(RoutesMap[name]);
 				if (route){
-					route->stops.push_back(std::stoi(row.at(1)));
+					route->stops.push_back(std::stoul(row.at(1)));
 				}
-				
 			}else{
 				auto route = std::make_shared<CCSVBusSystem::SImplementation::SRoute>();
 				route->name = name;
-				route->stops.push_back(std::stoi(row.at(1)));
+				route->stops.push_back(std::stoul(row.at(1)));
 				RoutesMap[name] = route;
 				Routes.push_back(route);	
 			}
 		}
-
+		// std::cout << "END" << std::endl;
 	};
 	
 	struct SStop : public CBusSystem::SStop{
