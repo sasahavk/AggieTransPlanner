@@ -14,46 +14,53 @@
 #include <vector>
 #include <iostream>
 #include <algorithm>
-
+#include <unordered_map>
 
 struct CDijkstraTransportationPlanner::SImplementation{
 	enum class EdgeType {WALK, WALK_BIKE, WALK_BUS, WALK_BIKE_BUS, WALK_ONLY, BUS};
+
 	std::shared_ptr<CTransportationPlanner::SConfiguration> Cfg;
-	std::shared_ptr<CDijkstraPathRouter> PRout;
-
-	std::map<TNodeID, CPathRouter::TVertexID> NodeMap; 
-
-	// std::vector<CPathRouter::TVertexID> Nodes; 
-	std::vector<TNodeID> Nodes; 
-	
 
 	std::shared_ptr<CBusSystemIndexer> BusIndexer;
+	std::unordered_map<TNodeID, CPathRouter::TVertexID> NodeMap; 
+	std::vector<TNodeID> Nodes; 
+	std::unordered_map<TNodeID, std::unordered_map<TNodeID, std::tuple<EdgeType, double, double>>> Edges;
 
+	std::shared_ptr<CDijkstraPathRouter> PRout;
 	std::shared_ptr<CDijkstraPathRouter> BikePRout;
 	std::shared_ptr<CDijkstraPathRouter> BusPRout;
-	std::map<TNodeID, std::map<TNodeID, std::tuple<EdgeType, double, double>>> Edges;
+
+
 
 	SImplementation(std::shared_ptr<CTransportationPlanner::SConfiguration> config):Cfg(config){
 		PRout = std::make_shared<CDijkstraPathRouter>();
 		BikePRout = std::make_shared<CDijkstraPathRouter>();
 		BusPRout = std::make_shared<CDijkstraPathRouter>();
-		NodeMap = {};
+		
+		auto nodeCount = Cfg->StreetMap()->NodeCount();
+		Nodes.reserve(nodeCount);
 		
 
 		// TODO: Could/should use BUS INDEXER
 		// Add nodes
-		for (size_t i = 0; i < Cfg->StreetMap()->NodeCount(); i++){
+		std::unordered_set<TNodeID> uniqueNodes;
+		for (size_t i = 0; i < nodeCount; i++){
 			auto nodeID = Cfg->StreetMap()->NodeByIndex(i)->ID();
-			Nodes.push_back(nodeID);
+			if (uniqueNodes.insert(nodeID).second){
+				Nodes.push_back(nodeID);
+			}
 		}
 		
 		std::sort(Nodes.begin(), Nodes.end());
+		if (Nodes.size() != nodeCount) {
+			std::cerr << "Warning: Nodes.size() (" << Nodes.size() << ") != NodeCount() (" << nodeCount << ")\n";
+		}
 
+		NodeMap.reserve(Nodes.size());
 		// Add vertex for each node
 		for (size_t i = 0 ; i < Nodes.size(); i++){
 			auto nodeID = Nodes.at(i);
-			NodeMap[nodeID] = i;
-			PRout->AddVertex(nodeID);
+			NodeMap[nodeID] = PRout->AddVertex(nodeID);;
 			BikePRout->AddVertex(nodeID);
 			BusPRout->AddVertex(nodeID);
 		}
@@ -79,14 +86,12 @@ struct CDijkstraTransportationPlanner::SImplementation{
 			
 			// Get SOURCE node info
 			auto srcID = way->GetNodeID(0);
-			auto srcNode = Cfg->StreetMap()->NodeByID(srcID);
-			auto srcLoc = srcNode->Location();
+			auto srcLoc = Cfg->StreetMap()->NodeByID(srcID)->Location();
 
 			for (size_t j = 1; j < way->NodeCount(); j++){
 				// Get DESTINATION node info
 				auto destID = way->GetNodeID(j);
-				auto destNode = Cfg->StreetMap()->NodeByID(destID);
-				auto destLoc = destNode->Location();
+				auto destLoc = Cfg->StreetMap()->NodeByID(destID)->Location();
 				
 				auto weight = SGeographicUtils::HaversineDistanceInMiles(srcLoc, destLoc);
 				// Keep track of one way edges for BusIndexer
@@ -147,18 +152,19 @@ struct CDijkstraTransportationPlanner::SImplementation{
 				}
 
 				// Edges for SHORTEST path
+
 				PRout->AddEdge(NodeMap.at(srcID), NodeMap.at(destID), weight, isBidir);
-				
+
 				// For next EDGE
 				srcID = destID;
 				srcLoc = destLoc;
 			}
 		}
-		BusIndexer = std::make_shared<CBusSystemIndexer>(Cfg->BusSystem());
-		// bool isTwoWay = true;
 
-		for (size_t i = 0; i < BusIndexer->RouteCount(); i++){
-			auto route = BusIndexer->SortedRouteByIndex(i);
+		// Cfg->BusSystem()->RouteCount()
+		for (size_t i = 0; i < Cfg->BusSystem()->RouteCount(); i++){
+			auto route = Cfg->BusSystem()->RouteByIndex(i);
+
 			
 			auto srcStop = Cfg->BusSystem()->StopByID(route->GetStopID(0));
 
@@ -199,7 +205,6 @@ struct CDijkstraTransportationPlanner::SImplementation{
 				if (std::get<0>(edgeInfo) == EdgeType::WALK || std::get<0>(edgeInfo) == EdgeType::WALK_ONLY){
 					BikePRout->AddEdge(NodeMap.at(srcID), NodeMap.at(destID), std::get<1>(edgeInfo)/Cfg->WalkSpeed(), false);
 					BusPRout->AddEdge(NodeMap.at(srcID), NodeMap.at(destID), std::get<1>(edgeInfo)/Cfg->WalkSpeed(), false);
-
 				}else if(std::get<0>(edgeInfo)  == EdgeType::WALK_BIKE){
 					BikePRout->AddEdge(NodeMap.at(srcID), NodeMap.at(destID), std::get<1>(edgeInfo)/Cfg->BikeSpeed(), false);
 					BusPRout->AddEdge(NodeMap.at(srcID), NodeMap.at(destID), std::get<1>(edgeInfo)/Cfg->WalkSpeed(), false);
@@ -238,10 +243,10 @@ std::size_t CDijkstraTransportationPlanner::NodeCount() const noexcept{
 // NodeCount(). The nodes are sorted by Node ID.
 std::shared_ptr<CStreetMap::SNode> CDijkstraTransportationPlanner::SortedNodeByIndex(std::size_t index) const noexcept{
 	// std::cout << "SORTED NODE BY INDEX" <<std::endl;
-	if (index >= NodeCount()){
+	if (index >= DImplementation->Nodes.size()){
 		return nullptr;
 	}
-	return DImplementation->Cfg->StreetMap()->NodeByID(DImplementation->Nodes.at(index));
+	return DImplementation->Cfg->StreetMap()->NodeByID(DImplementation->Nodes[index]);
 };
 
 // Returns the distance in miles between the src and dest nodes of the
@@ -256,13 +261,18 @@ double CDijkstraTransportationPlanner::FindShortestPath(TNodeID src, TNodeID des
 	if (DImplementation->NodeMap.find(dest) == DImplementation->NodeMap.end()){
 		return DImplementation->PRout->NoPathExists;
 	}
-	auto distance = DImplementation->PRout->FindShortestPath(DImplementation->NodeMap.at(src), DImplementation->NodeMap.at(dest), path);
+
+	std::vector<TNodeID> vertexPath;
+	auto distance = DImplementation->PRout->FindShortestPath(DImplementation->NodeMap[src], DImplementation->NodeMap[dest], vertexPath);
 	if (distance == CPathRouter::NoPathExists){
+		path.clear();
 		return distance;
 	}
-	for (size_t i = 0; i < path.size(); i++){
-		path[i] = DImplementation->Nodes.at(path[i]);
+	path.reserve(vertexPath.size());
+	for (size_t i = 0; i < vertexPath.size(); i++){
+		path.push_back(DImplementation->Nodes[vertexPath[i]]);
 	}
+
 	return distance;
 };
 
@@ -272,44 +282,51 @@ double CDijkstraTransportationPlanner::FindShortestPath(TNodeID src, TNodeID des
 // path parameter.
 double CDijkstraTransportationPlanner::FindFastestPath(TNodeID src, TNodeID dest, std::vector< TTripStep > &path){
 	if (DImplementation->NodeMap.find(src) == DImplementation->NodeMap.end()){
+		path.clear();
 		return CPathRouter::NoPathExists;
 	}
 	if (DImplementation->NodeMap.find(dest) == DImplementation->NodeMap.end()){
+		path.clear();
 		return CPathRouter::NoPathExists;
 	}
 	if (src == dest){
+		path.clear();
 		return 0;
 	}
 	auto srcVertexID = DImplementation->NodeMap.at(src);
 	auto destVertexID = DImplementation->NodeMap.at(dest);
-
+	
 	std::vector<TNodeID> bikePath;
 	auto bikeTime = DImplementation->BikePRout->FindShortestPath(srcVertexID, destVertexID, bikePath);
 	std::vector<TTripStep> bikePathTripStep;
-
-	for (size_t i = 0; i < bikePath.size()-1; i++){
-		auto srcNodeID = DImplementation->Nodes.at(bikePath.at(i));
-		auto srcEdge = DImplementation->Edges.at(srcNodeID);
-
-		
-		auto destNodeID = DImplementation->Nodes.at(bikePath.at(i+1));
-		auto edge = srcEdge.at(destNodeID);
-		
-		if (std::get<0>(edge) == SImplementation::EdgeType::WALK || std::get<0>(edge) == SImplementation::EdgeType::WALK_BUS || std::get<0>(edge) == SImplementation::EdgeType::WALK_ONLY){
-			if (i == 0){
-				bikePathTripStep.push_back({ETransportationMode::Walk, srcNodeID});
+	
+	if (bikePath.size() > 0){
+		bikePathTripStep.reserve(bikePath.size());
+		for (size_t i = 0; i < bikePath.size()-1; i++){
+			auto srcNodeID = DImplementation->Nodes.at(bikePath.at(i));
+			auto srcEdge = DImplementation->Edges.at(srcNodeID);
+	
+			
+			auto destNodeID = DImplementation->Nodes.at(bikePath.at(i+1));
+			auto edge = srcEdge.at(destNodeID);
+			
+			if (std::get<0>(edge) == SImplementation::EdgeType::WALK || std::get<0>(edge) == SImplementation::EdgeType::WALK_BUS || std::get<0>(edge) == SImplementation::EdgeType::WALK_ONLY){
+				if (i == 0){
+					bikePathTripStep.push_back({ETransportationMode::Walk, srcNodeID});
+				}
+				bikePathTripStep.push_back({ETransportationMode::Walk, destNodeID});
+			}else if(std::get<0>(edge) == SImplementation::EdgeType::WALK_BIKE || std::get<0>(edge) == SImplementation::EdgeType::WALK_BIKE_BUS){
+				if (i == 0){
+					bikePathTripStep.push_back({ETransportationMode::Bike, srcNodeID});
+				}
+				bikePathTripStep.push_back({ETransportationMode::Bike, destNodeID});
+			}else{
+				// TODO: INVALID
+				continue;
 			}
-			bikePathTripStep.push_back({ETransportationMode::Walk, destNodeID});
-		}else if(std::get<0>(edge) == SImplementation::EdgeType::WALK_BIKE || std::get<0>(edge) == SImplementation::EdgeType::WALK_BIKE_BUS){
-			if (i == 0){
-				bikePathTripStep.push_back({ETransportationMode::Bike, srcNodeID});
-			}
-			bikePathTripStep.push_back({ETransportationMode::Bike, destNodeID});
-		}else{
-			// TODO: INVALID
-			continue;
 		}
 	}
+
 
 	std::vector< TNodeID > busPath;
 	auto busTime = DImplementation->BusPRout->FindShortestPath(srcVertexID, destVertexID, busPath);
@@ -317,68 +334,69 @@ double CDijkstraTransportationPlanner::FindFastestPath(TNodeID src, TNodeID dest
 	double adjustedBusTime = 0;
 
 	std::vector<TTripStep> busPathTripStep;
-	bool previousWasBus = false;
-	double previousSpeed = 0.0;
-	double partBusDist = 0.0;
-
-	for (size_t i = 0; i < busPath.size()-1; i++){
-		auto srcNodeID = DImplementation->Nodes.at(busPath.at(i));
-		auto srcEdge = DImplementation->Edges.at(srcNodeID);
-
-		if (i == 0){
-			busPathTripStep.push_back({ETransportationMode::Walk, srcNodeID});
-		}
-
-		auto destNodeID = DImplementation->Nodes.at(busPath.at(i+1));
-		auto edge = srcEdge.at(destNodeID);
-
-		if (std::get<0>(edge) == SImplementation::EdgeType::WALK || std::get<0>(edge) == SImplementation::EdgeType::WALK_BIKE || std::get<0>(edge) == SImplementation::EdgeType::WALK_ONLY){
 	
-			if (previousWasBus){
-				if (partBusDist !=0 && previousSpeed != 0){
-					adjustedBusTime += (partBusDist/previousSpeed);
+
+	if (busPath.size() > 0){
+		busPathTripStep.reserve(busPath.size());
+		bool previousWasBus = false;
+		double previousSpeed = 0.0;
+		double partBusDist = 0.0;
+		for (size_t i = 0; i < busPath.size()-1; i++){
+			auto srcNodeID = DImplementation->Nodes.at(busPath.at(i));
+			auto srcEdge = DImplementation->Edges.at(srcNodeID);
 	
-				}
-	
-				previousSpeed = 0;
-				previousWasBus = false;
-				partBusDist = 0;
+			if (i == 0){
+				busPathTripStep.push_back({ETransportationMode::Walk, srcNodeID});
 			}
-
-			busPathTripStep.push_back({ETransportationMode::Walk, destNodeID});
-			adjustedBusTime += std::get<1>(edge)/DImplementation->Cfg->WalkSpeed();
-		}else if(std::get<0>(edge) == SImplementation::EdgeType::WALK_BUS || std::get<0>(edge) == SImplementation::EdgeType::WALK_BIKE_BUS || std::get<0>(edge) == SImplementation::EdgeType::BUS){
-
-			if (previousWasBus && previousSpeed == std::get<2>(edge)){
-
-				partBusDist += std::get<1>(edge);
-			}else if (previousWasBus){
-				if (partBusDist !=0 && previousSpeed != 0){
-					adjustedBusTime += (partBusDist/previousSpeed);
-
+	
+			auto destNodeID = DImplementation->Nodes.at(busPath.at(i+1));
+			auto edge = srcEdge.at(destNodeID);
+	
+			if (std::get<0>(edge) == SImplementation::EdgeType::WALK || std::get<0>(edge) == SImplementation::EdgeType::WALK_BIKE || std::get<0>(edge) == SImplementation::EdgeType::WALK_ONLY){
+		
+				if (previousWasBus){
+					if (partBusDist !=0 && previousSpeed != 0){
+						adjustedBusTime += (partBusDist/previousSpeed);
+					}
+					previousSpeed = 0;
+					previousWasBus = false;
+					partBusDist = 0;
 				}
-				partBusDist = std::get<1>(edge);
-				previousSpeed = std::get<2>(edge);
+
+				busPathTripStep.push_back({ETransportationMode::Walk, destNodeID});
+				adjustedBusTime += std::get<1>(edge)/DImplementation->Cfg->WalkSpeed();
+			}else if(std::get<0>(edge) == SImplementation::EdgeType::WALK_BUS || std::get<0>(edge) == SImplementation::EdgeType::WALK_BIKE_BUS || std::get<0>(edge) == SImplementation::EdgeType::BUS){
+				if (previousWasBus && previousSpeed == std::get<2>(edge)){
+					partBusDist += std::get<1>(edge);
+				}else if (previousWasBus){
+					if (partBusDist !=0 && previousSpeed != 0){
+						adjustedBusTime += (partBusDist/previousSpeed);
+	
+					}
+					partBusDist = std::get<1>(edge);
+					previousSpeed = std::get<2>(edge);
+				}else{
+					partBusDist = std::get<1>(edge);
+					previousSpeed = std::get<2>(edge);
+				}
+				previousWasBus = true;
+	
+				adjustedBusTime += DImplementation->Cfg->BusStopTime()/3600.0;
+				busPathTripStep.push_back({ETransportationMode::Bus, destNodeID});
 			}else{
-				partBusDist = std::get<1>(edge);
-				previousSpeed = std::get<2>(edge);
+	
+				// TODO: INVALID
+				continue;
 			}
-			previousWasBus = true;
-
-			adjustedBusTime += DImplementation->Cfg->BusStopTime()/3600.0;
-			busPathTripStep.push_back({ETransportationMode::Bus, destNodeID});
-		}else{
-
-			// TODO: INVALID
-			continue;
 		}
-	}
-	if (previousWasBus && partBusDist !=0 && previousSpeed != 0){
-		adjustedBusTime += (partBusDist/previousSpeed);
+		if (previousWasBus && partBusDist !=0 && previousSpeed != 0){
+			adjustedBusTime += (partBusDist/previousSpeed);
+		}
+	
+	
+		busTime = adjustedBusTime;
 	}
 
-
-	busTime = adjustedBusTime;
 	if(bikeTime == CPathRouter::NoPathExists){
 		if (busTime == CPathRouter::NoPathExists){
 			return CPathRouter::NoPathExists;

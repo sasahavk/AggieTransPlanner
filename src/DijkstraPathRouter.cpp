@@ -2,7 +2,7 @@
 #include "DijkstraPathRouter.h"
 #include "StreetMap.h"
 #include <memory>
-#include <map>
+#include <unordered_map>
 #include <queue>
 #include <algorithm>
 #include <iostream>
@@ -37,13 +37,13 @@ struct CDijkstraPathRouter::SImplementation{
 			}
 	};
 
-	std::map<TVertexID, std::shared_ptr<Vertex>> Vertices;
+	std::unordered_map<TVertexID, std::shared_ptr<Vertex>> Vertices;
 	CPathRouter::TVertexID nextVertexID;
 	SImplementation():nextVertexID(0){};
 
 	CPathRouter::TVertexID AddVertex(std::any tag){
 		auto v = std::make_shared<Vertex>(tag, nextVertexID);
-		nextVertexID++;
+		nextVertexID += 1;
 		Vertices[v->ID()] = v;
 		return v->ID();
 	}
@@ -151,7 +151,7 @@ double CDijkstraPathRouter::FindShortestPath(TVertexID src, TVertexID dest, std:
 
 	// Path not found
 	if (dist[dest] == -1.0){
-		path = {};
+		path.clear();
 		return CPathRouter::NoPathExists;
 	}
 
@@ -167,5 +167,3 @@ double CDijkstraPathRouter::FindShortestPath(TVertexID src, TVertexID dest, std:
 
 	return dist[dest];
 };
-// Test Failed: b'Fas[37 chars]ted: 0\nFastest Bus Path is as expected: 1\nFa[78 chars]d: 1' 
-//           != b'Fas[37 chars]ted: 1\nFastest Bus Path is as expected: 1\nFa[78 chars]d: 1

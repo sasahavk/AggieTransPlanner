@@ -16,7 +16,7 @@ TEST_OBJECTS = $(patsubst $(TEST_SRC_DIR)/%.cpp, $(OBJ_DIR)/%.o, $(TEST_SRCS))
 GTEST_LIBS = -lgtest_main -lgtest -lgmock -lgmock_main -pthread# Google Test libraries
 
 # (cmd) CALLS create_dir WITH TEST_TARGET
-all: create_dirs $(BIN_DIR)/teststrutils $(BIN_DIR)/teststrdatasource $(BIN_DIR)/teststrdatasink  $(BIN_DIR)/testfiledatass $(BIN_DIR)/testdsv $(BIN_DIR)/testxml $(BIN_DIR)/testcsvbs $(BIN_DIR)/testosm $(BIN_DIR)/testcsvbsi $(BIN_DIR)/testdpr $(BIN_DIR)/testtp $(BIN_DIR)/testtpcl $(BIN_DIR)/transplanner $(BIN_DIR)/testkml
+all: create_dirs $(BIN_DIR)/teststrutils $(BIN_DIR)/teststrdatasource $(BIN_DIR)/teststrdatasink  $(BIN_DIR)/testfiledatass $(BIN_DIR)/testdsv $(BIN_DIR)/testxml $(BIN_DIR)/testcsvbs $(BIN_DIR)/testosm $(BIN_DIR)/testcsvbsi $(BIN_DIR)/testdpr $(BIN_DIR)/testtp $(BIN_DIR)/testtpcl $(BIN_DIR)/transplanner $(BIN_DIR)/testkml $(BIN_DIR)/speedtest
 
 # (cmd) CREATE bin AND obj DIRECTORIES
 create_dirs:
@@ -37,6 +37,15 @@ $(OBJ_DIR)/StringDataSource.o: $(SRC_DIR)/StringDataSource.cpp $(INCLUDE_DIR)/St
 $(OBJ_DIR)/StringDataSink.o: $(SRC_DIR)/StringDataSink.cpp $(INCLUDE_DIR)/StringDataSink.h $(INCLUDE_DIR)/DataSink.h
 	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/StringDataSink.cpp -o $@
 
+# STANDARD
+$(OBJ_DIR)/StandardDataSource.o: $(SRC_DIR)/StandardDataSource.cpp $(INCLUDE_DIR)/StandardDataSource.h $(INCLUDE_DIR)/DataSource.h
+	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/StandardDataSource.cpp -o $@
+
+$(OBJ_DIR)/StandardDataSink.o: $(SRC_DIR)/StandardDataSink.cpp $(INCLUDE_DIR)/StandardDataSink.h $(INCLUDE_DIR)/DataSink.h
+	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/StandardDataSink.cpp -o $@
+
+$(OBJ_DIR)/StandardErrorDataSink.o: $(SRC_DIR)/StandardErrorDataSink.cpp $(INCLUDE_DIR)/StandardErrorDataSink.h $(INCLUDE_DIR)/DataSink.h
+	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/StandardErrorDataSink.cpp -o $@
 
 # COMPILE DSV FILES
 $(OBJ_DIR)/DSVReader.o: $(SRC_DIR)/DSVReader.cpp $(INCLUDE_DIR)/DSVReader.h
@@ -98,9 +107,14 @@ $(OBJ_DIR)/TransportationPlannerCommandLine.o: $(SRC_DIR)/TransportationPlannerC
 $(OBJ_DIR)/KMLWriter.o: $(SRC_DIR)/KMLWriter.cpp $(INCLUDE_DIR)/KMLWriter.h $(INCLUDE_DIR)/DataSink.h $(INCLUDE_DIR)/StreetMap.h $(INCLUDE_DIR)/XMLWriter.h $(INCLUDE_DIR)/XMLReader.h $(INCLUDE_DIR)/XMLEntity.h $(INCLUDE_DIR)/StringUtils.h 
 	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/KMLWriter.cpp -o $@ -lexpat
 
+
 # TRANS PLANNER
 $(OBJ_DIR)/transplanner.o: $(SRC_DIR)/transplanner.cpp $(INCLUDE_DIR)/TransportationPlannerCommandLine.h $(INCLUDE_DIR)/FileDataSource.h $(INCLUDE_DIR)/FileDataSink.h $(INCLUDE_DIR)/XMLReader.h $(INCLUDE_DIR)/OpenStreetMap.h $(INCLUDE_DIR)/DSVReader.h $(INCLUDE_DIR)/CSVBusSystem.h $(INCLUDE_DIR)/TransportationPlanner.h $(INCLUDE_DIR)/DijkstraTransportationPlanner.h $(INCLUDE_DIR)/FileDataFactory.h $(INCLUDE_DIR)/TransportationPlannerConfig.h $(INCLUDE_DIR)/StringDataSink.h 
 	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/transplanner.cpp -o $@
+
+# SPEED TEST
+$(OBJ_DIR)/speedtest.o: $(SRC_DIR)/speedtest.cpp $(INCLUDE_DIR)/TransportationPlannerCommandLine.h $(INCLUDE_DIR)/FileDataFactory.h $(INCLUDE_DIR)/OpenStreetMap.h $(INCLUDE_DIR)/CSVBusSystem.h $(INCLUDE_DIR)/TransportationPlannerConfig.h $(INCLUDE_DIR)/DijkstraTransportationPlanner.h $(INCLUDE_DIR)/StandardDataSource.h $(INCLUDE_DIR)/StandardDataSink.h $(INCLUDE_DIR)/StandardErrorDataSink.h
+	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/speedtest.cpp -o $@
 
 
 
@@ -138,7 +152,6 @@ $(BIN_DIR)/testtp: $(OBJ_DIR)/DijkstraTransportationPlanner.o $(OBJ_DIR)/CSVOSMT
 $(BIN_DIR)/testtpcl: $(OBJ_DIR)/TransportationPlannerCommandLine.o $(OBJ_DIR)/TPCommandLineTest.o $(OBJ_DIR)/StringDataSink.o  $(OBJ_DIR)/StringDataSource.o $(OBJ_DIR)/GeographicUtils.o $(OBJ_DIR)/DSVReader.o $(OBJ_DIR)/StringUtils.o
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(GTEST_LIBS) -lexpat
 
-
 $(BIN_DIR)/testfiledatass: $(OBJ_DIR)/FileDataFactory.o $(OBJ_DIR)/FileDataSink.o $(OBJ_DIR)/FileDataSource.o  $(OBJ_DIR)/FileDataSSTest.o
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(GTEST_LIBS) -lexpat
 
@@ -146,6 +159,9 @@ $(BIN_DIR)/testkml: $(OBJ_DIR)/KMLWriter.o $(OBJ_DIR)/KMLTest.o $(OBJ_DIR)/XMLWr
 	$(CXX) $(CXXFLAGS) $^ -o $@ $(GTEST_LIBS) -lexpat
 
 $(BIN_DIR)/transplanner: $(OBJ_DIR)/transplanner.o $(OBJ_DIR)/FileDataSource.o $(OBJ_DIR)/FileDataSink.o $(OBJ_DIR)/XMLReader.o $(OBJ_DIR)/XMLWriter.o $(OBJ_DIR)/OpenStreetMap.o $(OBJ_DIR)/DSVReader.o $(OBJ_DIR)/CSVBusSystem.o $(OBJ_DIR)/DijkstraTransportationPlanner.o $(OBJ_DIR)/FileDataFactory.o $(OBJ_DIR)/TransportationPlannerCommandLine.o $(OBJ_DIR)/GeographicUtils.o $(OBJ_DIR)/DijkstraPathRouter.o $(OBJ_DIR)/BusSystemIndexer.o $(OBJ_DIR)/StringUtils.o $(OBJ_DIR)/StringDataSink.o $(OBJ_DIR)/StringDataSource.o
+	$(CXX) $(CXXFLAGS) $^ -o $@ -lexpat
+
+$(BIN_DIR)/speedtest: $(OBJ_DIR)/speedtest.o $(OBJ_DIR)/DijkstraTransportationPlanner.o $(OBJ_DIR)/OpenStreetMap.o $(OBJ_DIR)/CSVBusSystem.o $(OBJ_DIR)/FileDataFactory.o $(OBJ_DIR)/TransportationPlannerCommandLine.o $(OBJ_DIR)/GeographicUtils.o $(OBJ_DIR)/DijkstraPathRouter.o $(OBJ_DIR)/StringUtils.o $(OBJ_DIR)/StandardDataSink.o $(OBJ_DIR)/StandardErrorDataSink.o $(OBJ_DIR)/StandardDataSource.o $(OBJ_DIR)/StringDataSink.o $(OBJ_DIR)/StringDataSource.o $(OBJ_DIR)/FileDataSource.o $(OBJ_DIR)/FileDataSink.o $(OBJ_DIR)/XMLReader.o $(OBJ_DIR)/DSVReader.o $(OBJ_DIR)/BusSystemIndexer.o
 	$(CXX) $(CXXFLAGS) $^ -o $@ -lexpat
 
 # cmd TEST (RUN)
