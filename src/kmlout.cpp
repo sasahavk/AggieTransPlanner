@@ -63,7 +63,6 @@ int main(int argc, char *argv[]){
     for(int Index = 1; Index < argc; Index++){
         Arguments.push_back(argv[Index]);
     }
-
     CArgumentParser Parser(Arguments);
     if(!Parser.ArgumentsValid()){
         return EXIT_FAILURE;
@@ -73,13 +72,15 @@ int main(int argc, char *argv[]){
     auto StdIn = std::make_shared<CStandardDataSource>();
     auto StdOut = std::make_shared<CStandardDataSink>();
     auto StdErr = std::make_shared<CStandardErrorDataSink>();
+
     auto StopReader = std::make_shared<CDSVReader>(DataFactory->CreateSource(StopFilename),',');
     auto BusPathReader = std::make_shared<CDSVReader>(DataFactory->CreateSource(BusPathFilename),',');
     auto XMLReader = std::make_shared<CXMLReader>(DataFactory->CreateSource(OSMFilename));
     auto StreetMap = std::make_shared<COpenStreetMap>(XMLReader);
     CKMLTranslator KMLTranslator(StreetMap,StopReader,BusPathReader);
-
     for(auto &Filename : Parser.Filenames()){
+        // TODO: DELETE
+        printf("%s\n", Filename.c_str());
         KMLTranslator.TranslateFile(Filename);
     }
 
@@ -87,9 +88,11 @@ int main(int argc, char *argv[]){
 }
 
 CArgumentParser::CArgumentParser(const std::vector<std::string> &args){
+    // kmlprintf("CARGUMENT PARSER\n");
     DDataDirectory = "./data";
     DResultsDirectory = "./results";
     DArgumentsValid = true;
+
     for(auto &Argument : args){
         if(Argument.find("--data") == 0){
             auto SplitArg = StringUtils::Split(Argument,"=");
@@ -99,6 +102,7 @@ CArgumentParser::CArgumentParser(const std::vector<std::string> &args){
             }
             DDataDirectory = SplitArg[1];
         }
+
         else if(Argument.find("--results") == 0){
             auto SplitArg = StringUtils::Split(Argument,"=");
             if(SplitArg.size() != 2 || SplitArg[0] != "--results"){
@@ -107,6 +111,7 @@ CArgumentParser::CArgumentParser(const std::vector<std::string> &args){
             }
             DResultsDirectory = SplitArg[1];
         }
+
         else{
             DFilenames.push_back(Argument);
         }
@@ -138,6 +143,7 @@ std::vector<std::string> CArgumentParser::Filenames() const{
 }
 
 CKMLTranslator::CKMLTranslator(std::shared_ptr<CStreetMap> map, std::shared_ptr<CDSVReader> stops, std::shared_ptr<CDSVReader> buspaths){
+    printf("CKML TRANSLATOR");
     const std::string StopIDHeading = "stop_id";
     const std::string NodeIDHeading = "node_id";
     const std::string SourceIDHeading = "src_id";
@@ -208,6 +214,7 @@ CKMLTranslator::CKMLTranslator(std::shared_ptr<CStreetMap> map, std::shared_ptr<
 }
 
 bool CKMLTranslator::TranslateFile(const std::string &filename){
+    printf("TRANSLATE FILE\n");
     const std::string WalkStyle = "WalkStyle";
     const std::string BikeStyle = "BikeStyle";
     const std::string BusStyle = "BusStyle";
@@ -217,15 +224,29 @@ bool CKMLTranslator::TranslateFile(const std::string &filename){
     uint32_t BusColor = 0xffa5a5a5;
     uint32_t PointColor = 0xff8d5f24;
     int DefaultWidth = 4;
+
+    printf("%s\n", filename.c_str());
+
     //0xffa5a5a5, 0xffd09d5a, 0xff744525, 0xff636363, 0xff8d5f24
     auto TripReader = std::make_shared<CDSVReader>(std::make_shared<CFileDataSource>(filename),',');
     auto DotIndex = filename.rfind(".");
     auto KMLFilename = filename.substr(0,DotIndex) + ".kml";
     auto FilenameComponents = StringUtils::Split(filename,"/");
     auto SubComponents = StringUtils::Split(FilenameComponents.back(),"_");
+
+    // TODO: DELETE
+    for (auto s:SubComponents){
+        printf("SUBC:   %s\n",s.c_str());
+    }
+    // std::vector<std::string> TempRow;
+    // while(TripReader->ReadRow(TempRow)){
+    //     printf("%s\n", TempRow[0].c_str());
+    // } 
+
     bool IsFastest = SubComponents.back().find("hr") != std::string::npos;
     auto KMLName = SubComponents[0] + " to " + SubComponents[1];
     auto KMLDescription = IsFastest ? "Fastest path" : "Shortest path";
+
     CKMLWriter KMLWriter(std::make_shared<CFileDataSink>(KMLFilename),KMLName,KMLDescription);
     KMLWriter.CreatePointStyle(PointStyle,PointColor);
     KMLWriter.CreateLineStyle(WalkStyle,WalkColor,DefaultWidth);
@@ -236,17 +257,27 @@ bool CKMLTranslator::TranslateFile(const std::string &filename){
     std::vector<CStreetMap::TLocation> SubPathLocations;
     std::string Description;
     std::string LastMode;
+    int i;
     for(auto &PathStep : ParsePathFile(TripReader)){
+        i++;
+        // TODO: DELETE
+        printf("%s, %lu \n",PathStep.first.c_str(), PathStep.second); 
+
         auto Mode = std::get<0>(PathStep);
         auto NodeID = std::get<1>(PathStep);
         auto Location = DNodeIDToLocation[NodeID];
+        
         if(CurrentNodeID == CStreetMap::InvalidNodeID){
+            // TODO: DELETE
+            printf("INVALID NODE\n");
             Description = std::string("Start Point\nNode ID: ") + std::to_string(NodeID) + "\nLatitude: " + std::to_string(std::get<0>(Location))+ "\nLongitude: " + std::to_string(std::get<1>(Location));
             KMLWriter.CreatePoint("Start Point",Description,PointStyle,Location);
             SubPathLocations.push_back(Location);
         }
         else{
+            printf("ELSE\n");
             if(Mode != LastMode){
+                printf("Mode != LastMode\n");
                 if(SubPathLocations.size() > 1){
                     KMLWriter.CreatePath(LastMode,LastMode + "Style",SubPathLocations);
                 }
@@ -284,14 +315,18 @@ bool CKMLTranslator::TranslateFile(const std::string &filename){
 
 
 std::vector<std::pair<std::string,CStreetMap::TNodeID> > CKMLTranslator::ParsePathFile(std::shared_ptr<CDSVReader> path){
+    printf("PARSE PATH FILE\n");
     const std::string ModeHeading = "mode";
     const std::string NodeIDHeading = "node_id";
     
     std::vector<std::string> TempRow;
     if(path->ReadRow(TempRow)){
+        // printf("%s\n",TempRow[0].c_str());
         auto ModeIndex = TempRow.size();
+        // auto ModeIndex = 0;
         auto NodeIDIndex = ModeIndex;
         for(size_t Index = 0; Index < TempRow.size(); Index++){
+            // printf("%s\n", TempRow[Index].c_str());
             if(TempRow[Index] == ModeHeading){
                 ModeIndex = Index;
             }
@@ -299,13 +334,17 @@ std::vector<std::pair<std::string,CStreetMap::TNodeID> > CKMLTranslator::ParsePa
                 NodeIDIndex = Index;
             }
         }
+        // printf("%li   %li\n", ModeIndex, NodeIDIndex);
         if((ModeIndex >= TempRow.size())||(NodeIDIndex >= TempRow.size())){
             return {};
         }
         std::vector<std::pair<std::string,CStreetMap::TNodeID> > ReturnVector;
         while(path->ReadRow(TempRow)){
+            // printf("%s    %s\n", TempRow[NodeIDIndex].c_str(), TempRow[ModeIndex].c_str());
             auto Mode = TempRow[ModeIndex];
+            // printf("BEFORE stoull\n");
             auto NodeID = std::stoull(TempRow[NodeIDIndex]);
+            // printf("RET VECTOR\n");
             ReturnVector.push_back(std::make_pair(Mode,NodeID));
         }
         return ReturnVector;

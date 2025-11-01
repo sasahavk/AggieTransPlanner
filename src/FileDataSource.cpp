@@ -2,6 +2,9 @@
 #include <iostream>
 
 CFileDataSource::CFileDataSource(const std::string &filename){
+    // TODO: DELETE
+    printf("%s\n", filename.c_str());
+
     DFile.open(filename);
     if(DFile.good()){
         DFile.peek();

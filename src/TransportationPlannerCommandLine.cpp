@@ -353,7 +353,7 @@ bool CTransportationPlannerCommandLine::ProcessCommands(){
 							isFirstLine = false;
 							continue;
 						}
-
+						printf("%s  %s", line[0].c_str(), line[1].c_str());
 						ShortPath.push_back(std::stoul(line.at(0)));
 					}
 					pathDist = ExtractDistFromFileName(pathFileName);

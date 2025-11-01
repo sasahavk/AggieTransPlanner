@@ -1,6 +1,6 @@
 # COMPILER AND COMPILER FLAGS
 CXX = g++
-CXXFLAGS = -Wall -std=c++17 -I include -I /usr/include/gtest -I /usr/include/gmock -pthread
+CXXFLAGS = -Wall -std=c++17 -I include -I /usr/include/gtest -I /usr/include/gmock -pthread -fprofile-arcs -ftest-coverage -g
 
 # DIRECTORIES
 SRC_DIR = src
@@ -13,10 +13,10 @@ BIN_DIR = bin
 TEST_SRCS = $(wildcard $(TEST_SRC_DIR)/*.cpp) 
 TEST_OBJECTS = $(patsubst $(TEST_SRC_DIR)/%.cpp, $(OBJ_DIR)/%.o, $(TEST_SRCS))
 
-GTEST_LIBS = -lgtest_main -lgtest -lgmock -lgmock_main -pthread# Google Test libraries
+GTEST_LIBS = -lgtest_main -lgtest -lgmock -lgmock_main -pthread -lgcov# Google Test libraries
 
 # (cmd) CALLS create_dir WITH TEST_TARGET
-all: create_dirs $(BIN_DIR)/teststrutils $(BIN_DIR)/teststrdatasource $(BIN_DIR)/teststrdatasink  $(BIN_DIR)/testfiledatass $(BIN_DIR)/testdsv $(BIN_DIR)/testxml $(BIN_DIR)/testcsvbs $(BIN_DIR)/testosm $(BIN_DIR)/testcsvbsi $(BIN_DIR)/testdpr $(BIN_DIR)/testtp $(BIN_DIR)/testtpcl $(BIN_DIR)/transplanner $(BIN_DIR)/testkml $(BIN_DIR)/speedtest
+all: create_dirs $(BIN_DIR)/teststrutils $(BIN_DIR)/teststrdatasource $(BIN_DIR)/teststrdatasink  $(BIN_DIR)/testfiledatass $(BIN_DIR)/testdsv $(BIN_DIR)/testxml $(BIN_DIR)/testcsvbs $(BIN_DIR)/testosm $(BIN_DIR)/testcsvbsi $(BIN_DIR)/testdpr $(BIN_DIR)/testtp $(BIN_DIR)/testtpcl $(BIN_DIR)/transplanner $(BIN_DIR)/testkml $(BIN_DIR)/speedtest $(BIN_DIR)/kmlout
 
 # (cmd) CREATE bin AND obj DIRECTORIES
 create_dirs:
@@ -116,6 +116,10 @@ $(OBJ_DIR)/transplanner.o: $(SRC_DIR)/transplanner.cpp $(INCLUDE_DIR)/Transporta
 $(OBJ_DIR)/speedtest.o: $(SRC_DIR)/speedtest.cpp $(INCLUDE_DIR)/TransportationPlannerCommandLine.h $(INCLUDE_DIR)/FileDataFactory.h $(INCLUDE_DIR)/OpenStreetMap.h $(INCLUDE_DIR)/CSVBusSystem.h $(INCLUDE_DIR)/TransportationPlannerConfig.h $(INCLUDE_DIR)/DijkstraTransportationPlanner.h $(INCLUDE_DIR)/StandardDataSource.h $(INCLUDE_DIR)/StandardDataSink.h $(INCLUDE_DIR)/StandardErrorDataSink.h
 	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/speedtest.cpp -o $@
 
+# KML OUTPUT
+$(OBJ_DIR)/kmlout.o: $(SRC_DIR)/kmlout.cpp $(INCLUDE_DIR)/OpenStreetMap.h $(INCLUDE_DIR)/BusSystem.h $(INCLUDE_DIR)/DSVReader.h $(INCLUDE_DIR)/DSVWriter.h $(INCLUDE_DIR)/FileDataFactory.h $(INCLUDE_DIR)/FileDataFactory.h $(INCLUDE_DIR)/FileDataSource.h $(INCLUDE_DIR)/FileDataSink.h $(INCLUDE_DIR)/StandardDataSource.h $(INCLUDE_DIR)/StringDataSink.h $(INCLUDE_DIR)/StandardErrorDataSink.h $(INCLUDE_DIR)/StringUtils.h $(INCLUDE_DIR)/KMLWriter.h
+	$(CXX) $(CXXFLAGS) -c $(SRC_DIR)/kmlout.cpp -o $@
+
 
 
 # LINK EXECUTABLES
@@ -164,6 +168,9 @@ $(BIN_DIR)/transplanner: $(OBJ_DIR)/transplanner.o $(OBJ_DIR)/FileDataSource.o $
 $(BIN_DIR)/speedtest: $(OBJ_DIR)/speedtest.o $(OBJ_DIR)/DijkstraTransportationPlanner.o $(OBJ_DIR)/OpenStreetMap.o $(OBJ_DIR)/CSVBusSystem.o $(OBJ_DIR)/FileDataFactory.o $(OBJ_DIR)/TransportationPlannerCommandLine.o $(OBJ_DIR)/GeographicUtils.o $(OBJ_DIR)/DijkstraPathRouter.o $(OBJ_DIR)/StringUtils.o $(OBJ_DIR)/StandardDataSink.o $(OBJ_DIR)/StandardErrorDataSink.o $(OBJ_DIR)/StandardDataSource.o $(OBJ_DIR)/StringDataSink.o $(OBJ_DIR)/StringDataSource.o $(OBJ_DIR)/FileDataSource.o $(OBJ_DIR)/FileDataSink.o $(OBJ_DIR)/XMLReader.o $(OBJ_DIR)/DSVReader.o $(OBJ_DIR)/BusSystemIndexer.o
 	$(CXX) $(CXXFLAGS) $^ -o $@ -lexpat
 
+$(BIN_DIR)/kmlout: $(OBJ_DIR)/kmlout.o $(OBJ_DIR)/OpenStreetMap.o $(OBJ_DIR)/CSVBusSystem.o $(OBJ_DIR)/FileDataFactory.o $(OBJ_DIR)/StringUtils.o $(OBJ_DIR)/StandardDataSink.o $(OBJ_DIR)/StandardErrorDataSink.o $(OBJ_DIR)/StandardDataSource.o $(OBJ_DIR)/FileDataSource.o $(OBJ_DIR)/FileDataSink.o $(OBJ_DIR)/KMLWriter.o $(OBJ_DIR)/XMLWriter.o $(OBJ_DIR)/XMLReader.o $(OBJ_DIR)/DSVReader.o
+	$(CXX) $(CXXFLAGS) $^ -o $@ -lexpat
+
 # cmd TEST (RUN)
 test: $(BIN_DIR)/teststrutils $(BIN_DIR)/teststrdatasource $(BIN_DIR)/teststrdatasink $(BIN_DIR)/testfiledatass $(BIN_DIR)/testdsv $(BIN_DIR)/testxml $(BIN_DIR)/testcsvbs $(BIN_DIR)/testosm $(BIN_DIR)/testcsvbsi $(BIN_DIR)/testdpr $(BIN_DIR)/testtp $(BIN_DIR)/testtpcl $(BIN_DIR)/testkml
 	./$(BIN_DIR)/teststrutils
@@ -179,7 +186,9 @@ test: $(BIN_DIR)/teststrutils $(BIN_DIR)/teststrdatasource $(BIN_DIR)/teststrdat
 	./$(BIN_DIR)/testtp
 	./$(BIN_DIR)/testtpcl
 	./$(BIN_DIR)/testkml
+
 	
 # cmd CLEAN (recursively removes bin and obj directories)
 clean:
 	rm -rf $(OBJ_DIR) $(BIN_DIR)
+

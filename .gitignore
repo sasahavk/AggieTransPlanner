@@ -1,0 +1,9 @@
+*.exe
+*.o
+*.pdb
+
+obj/
+testtmp/
+results/
+bin/
+.vscode/
